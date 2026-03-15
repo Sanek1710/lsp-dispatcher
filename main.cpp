@@ -3,9 +3,11 @@
 #include <memory>
 #include <ostream>
 #include <sstream>
+#include <string>
 #include <system_error>
 #include <utility>
 
+#include "document-storage.h"
 #include "error.h"
 #include "json-rpc/lsp-transport.h"
 #include "jsonrpc-dispatcher.h"
@@ -36,7 +38,7 @@ struct Handulero {
   }
 };
 
-int main() {
+int test_jsonrpc() {
   std::istringstream istr{
       "Content-Length: 189\r\n\r\n"
       R"json({
@@ -77,13 +79,39 @@ int main() {
     std::cerr << err.message() << "\n";
     return err.value();
   }
+  return 0;
+}
 
-  User user;
-  json j = json{
-      {"name", "al"},
-  };
-  to_json(j, user);
+int test_docstore() {
+  DocumentStorage doc_storage;
+  auto l = std::string(LanguageID::cpp);
+  doc_storage.on_did_open({.textDocument = {
+                               .uri = "file",
+                               .languageId = {LanguageID::cpp},
+                               .version = 1,
+                               .text = "hello world",
+                           }});
 
-  std::cerr << "hello" << "\n";
+  doc_storage.on_did_change(
+      {.textDocument{"file", 2},
+       .contentChanges = {
+           TextDocumentContentChangeEvent{.text = "world"},
+       }});
+  doc_storage.on_did_change(
+      {.textDocument{"file", 3},
+       .contentChanges = {
+           TextDocumentContentChangeEvent{.range =
+                                              Range{
+                                                  .start = {0, 2},
+                                                  .end = {0, 4},
+                                              },
+                                          .text = "world"},
+       }});
+  return 0;
+}
+
+int main() {
+  // test_jsonrpc();
+  test_docstore();
   return 0;
 }
